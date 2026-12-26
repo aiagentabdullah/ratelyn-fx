@@ -61,13 +61,13 @@ const pageErrors = [];
 page.on('pageerror', e => pageErrors.push(e.message));
 const response = await page.goto(site, { waitUntil: 'domcontentloaded', timeout: 60000 });
 assert.equal(response?.status(), 200, 'Published page did not return HTTP 200');
-await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#value')?.textContent.includes('SAR'), { timeout: 60000 });
+await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#value')?.textContent.includes('SAR'), undefined, { timeout: 60000 });
 assert.ok(await page.title().then(x => x.includes('Ratelyn FX')), 'Page title missing brand');
 const optionCount = await page.locator('#from option').count();
 assert.equal(optionCount, currencies.length, 'UI currency dropdown does not match provider catalogue');
 for (const code of ['USD','SAR','EUR','GBP','AED','JPY']) assert.ok(await page.locator('#from option').evaluateAll((os, c) => os.some(o => o.value === c), code), `UI missing ${code}`);
 assert.ok((await page.locator('#table .row').count()) >= 8, 'Popular market table did not populate');
-await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), { timeout: 60000 });
+await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), undefined, { timeout: 60000 });
 console.log(`PASS live UI: HTTP 200, ${optionCount} currency options, conversion, market table and chart rendered`);
 
 const firstValue = await page.locator('#value').innerText();
@@ -80,12 +80,12 @@ await page.waitForTimeout(250);
 const doubledValue = await page.locator('#value').innerText();
 assert.notEqual(firstValue, doubledValue, 'Amount input did not recalculate the result');
 await page.locator('#swap').click();
-await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'SAR / USD', { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'SAR / USD', undefined, { timeout: 30000 });
 await page.locator('#swap').click();
-await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'USD / SAR', { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'USD / SAR', undefined, { timeout: 30000 });
 for (const days of ['30','90','180','365']) {
   await page.locator('[data-days="' + days + '"]').click();
-  await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), { timeout: 60000 });
+  await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), undefined, { timeout: 60000 });
 }
 await page.locator('#copy').click();
 assert.match(await page.locator('#copy').innerText(), /Copied|تم النسخ/);
@@ -95,7 +95,7 @@ assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
 await page.locator('#lang').click();
 assert.equal(await page.locator('html').getAttribute('lang'), 'en');
 await page.locator('#refresh').click();
-await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('ONLINE'), { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('ONLINE'), undefined, { timeout: 30000 });
 console.log('PASS interactions: amount validation/recalculation, swap, 3M chart, copy, Arabic/RTL, English/LTR and refresh');
 const appScript = await page.locator('script').last().textContent();
 assert.match(appScript, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshAll\(\)\},15\*60\*1000\)/, '15-minute automatic refresh is missing');
@@ -110,7 +110,7 @@ console.log('PASS responsive layout: 390px mobile viewport without horizontal ov
 
 await page.route('https://api.frankfurter.dev/v2/rates?base=USD&quotes=SAR', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
 await page.locator('#refresh').click();
-await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('OFFLINE'), { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('OFFLINE'), undefined, { timeout: 30000 });
 assert.notEqual(await page.locator('#value').innerText(), 'Loading…', 'Loading state remained stuck after API failure');
 await page.unroute('https://api.frankfurter.dev/v2/rates?base=USD&quotes=SAR');
 console.log('PASS failure handling: API outage shows OFFLINE instead of a false online state');
