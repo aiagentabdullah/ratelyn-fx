@@ -70,6 +70,21 @@ assert.ok((await page.locator('#table .row').count()) >= 8, 'Popular market tabl
 await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), undefined, { timeout: 60000 });
 console.log(`PASS live UI: HTTP 200, ${optionCount} currency options, conversion, market table and chart rendered`);
 
+await page.locator('#fromSearch').fill('EUR');
+assert.equal(await page.locator('#from option').count(), 1, 'Currency search did not filter by ISO code');
+assert.equal(await page.locator('#from option').first().getAttribute('value'), 'EUR', 'Currency search returned the wrong ISO code');
+await page.locator('#from').selectOption('EUR');
+await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'EUR / SAR', undefined, { timeout: 30000 });
+assert.equal(await page.locator('#from option').count(), currencies.length, 'Currency list did not restore after selection');
+await page.locator('#fromSearch').fill('ريال سعودي');
+assert.ok(await page.locator('#from option').evaluateAll(os => os.some(o => o.value === 'SAR')), 'Arabic currency alias search did not find SAR');
+await page.locator('#from').selectOption('SAR');
+await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'SAR / SAR' || document.querySelector('#pair')?.textContent === 'SAR / USD', undefined, { timeout: 30000 });
+await page.locator('#fromSearch').fill('USD');
+await page.locator('#from').selectOption('USD');
+await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'USD / SAR', undefined, { timeout: 30000 });
+console.log('PASS searchable currency selectors: ISO code, Arabic alias, selection and full-list restoration');
+
 const firstValue = await page.locator('#value').innerText();
 await page.locator('#amount').fill('-5');
 assert.equal(await page.locator('#value').innerText(), '—', 'Negative amount was accepted');
