@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://aiagentabdullah.github.io/ratelyn-fx/</loc>
-  </url>
-  <url>
-    <loc>https://aiagentabdullah.github.io/ratelyn-fx/privacy.html</loc>
-  </url>
+  <url><loc>https://aiagentabdullah.github.io/ratelyn-fx/</loc></url>
+  <url><loc>https://aiagentabdullah.github.io/ratelyn-fx/privacy.html</loc></url>
+  <url><loc>https://aiagentabdullah.github.io/ratelyn-fx/usd-to-sar/</loc></url>
+  <url><loc>https://aiagentabdullah.github.io/ratelyn-fx/ar/usd-to-sar/</loc></url>
+  <url><loc>https://aiagentabdullah.github.io/ratelyn-fx/eur-to-usd/</loc></url>
 </urlset>
