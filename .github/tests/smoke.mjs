@@ -83,8 +83,10 @@ await page.locator('#swap').click();
 await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'SAR / USD', { timeout: 30000 });
 await page.locator('#swap').click();
 await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'USD / SAR', { timeout: 30000 });
-await page.locator('[data-days="90"]').click();
-await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), { timeout: 60000 });
+for (const days of ['30','90','180','365']) {
+  await page.locator('[data-days="' + days + '"]').click();
+  await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), { timeout: 60000 });
+}
 await page.locator('#copy').click();
 assert.match(await page.locator('#copy').innerText(), /Copied|تم النسخ/);
 await page.locator('#lang').click();
