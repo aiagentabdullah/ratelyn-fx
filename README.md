@@ -18,7 +18,7 @@ GitHub Pages can host this static website free of charge:
 4. Public URL: https://aiagentabdullah.github.io/ratelyn-fx/
 
 ## Rate data
-Frankfurter API v2 provides reference exchange rates from central banks and other official sources. Rates are not tick-by-tick market prices, executable trading prices, or remittance quotes. Update frequency depends on source publication and can be daily or several times per day. The page fetches the latest available published rate when loaded and when refreshed.
+Frankfurter API v2 provides reference exchange rates from central banks and other official sources. Rates are not tick-by-tick market prices, executable trading prices, or remittance quotes. Update frequency depends on source publication and can be daily or several times per day. The page rechecks published rates every 15 minutes while open and when the visitor returns to the tab. This does not create intraday live market data: freshness depends on each provider's publication schedule. The visible reference date is the date supplied by the source.
 
 ## Owner analytics
 Visitor measurement is not connected yet. Create a Google Analytics 4 property and web data stream for this URL, then integrate the Measurement ID in a controlled follow-up. Viewers must never see owner analytics. Do not place service-account credentials, passwords or private keys in frontend code. A real private owner dashboard requires authenticated access and a secure backend or the analytics provider's private console.
