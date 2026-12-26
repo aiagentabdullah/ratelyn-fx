@@ -65,12 +65,16 @@ await page.waitForFunction(() => document.querySelectorAll('#from option').lengt
 assert.ok(await page.title().then(x => x.includes('Ratelyn FX')), 'Page title missing brand');
 const optionCount = await page.locator('#from option').count();
 assert.equal(optionCount, currencies.length, 'UI currency dropdown does not match provider catalogue');
-for (const code of ['USD','SAR','EUR','GBP','AED','JPY']) assert.ok(await page.locator('#from option').evaluateAll(os => os.some(o => o.value === code)), `UI missing ${code}`);
+for (const code of ['USD','SAR','EUR','GBP','AED','JPY']) assert.ok(await page.locator('#from option').evaluateAll((os, c) => os.some(o => o.value === c), code), `UI missing ${code}`);
 assert.ok((await page.locator('#table .row').count()) >= 8, 'Popular market table did not populate');
 await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), { timeout: 60000 });
 console.log(`PASS live UI: HTTP 200, ${optionCount} currency options, conversion, market table and chart rendered`);
 
 const firstValue = await page.locator('#value').innerText();
+await page.locator('#amount').fill('-5');
+assert.equal(await page.locator('#value').innerText(), '—', 'Negative amount was accepted');
+assert.ok((await page.locator('#error').innerText()).length > 0, 'Invalid amount did not show validation feedback');
+await page.locator('#amount').fill('1000');
 await page.locator('#amount').fill('2000');
 await page.waitForTimeout(250);
 const doubledValue = await page.locator('#value').innerText();
@@ -90,7 +94,11 @@ await page.locator('#lang').click();
 assert.equal(await page.locator('html').getAttribute('lang'), 'en');
 await page.locator('#refresh').click();
 await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('ONLINE'), { timeout: 30000 });
-console.log('PASS interactions: amount recalculation, swap, 3M chart, copy, Arabic/RTL, English/LTR and refresh');
+console.log('PASS interactions: amount validation/recalculation, swap, 3M chart, copy, Arabic/RTL, English/LTR and refresh');
+const appScript = await page.locator('script').last().textContent();
+assert.match(appScript, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshAll\(\)\},15\*60\*1000\)/, '15-minute automatic refresh is missing');
+assert.match(appScript, /visibilitychange/, 'Refresh-on-return behavior is missing');
+console.log('PASS automatic refresh configuration: every 15 minutes and when returning to the tab');
 
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
