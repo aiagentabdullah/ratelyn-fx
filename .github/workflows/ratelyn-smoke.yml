@@ -1,0 +1,44 @@
+name: Ratelyn FX production smoke tests
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ratelyn-fx-smoke
+  cancel-in-progress: true
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Wait for GitHub Pages deployment
+        run: |
+          for i in {1..24}; do
+            code=$(curl -L -s -o /tmp/ratelyn-home.html -w "%{http_code}" https://aiagentabdullah.github.io/ratelyn-fx/)
+            if [ "$code" = "200" ] && grep -q "RATELYN" /tmp/ratelyn-home.html; then
+              echo "GitHub Pages returned HTTP 200"
+              exit 0
+            fi
+            echo "Waiting for Pages: HTTP $code (attempt $i)"
+            sleep 10
+          done
+          echo "GitHub Pages did not become available"
+          exit 1
+      - name: Run API and real-browser tests against production
+        run: node .github/tests/smoke.mjs https://aiagentabdullah.github.io/ratelyn-fx/
