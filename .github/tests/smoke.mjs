@@ -137,6 +137,7 @@ console.log('PASS failure handling: API outage shows OFFLINE instead of a false 
 const locales = ['ar','es','hi','fr','pt','de','zh'];
 const pairs = ['usd-to-sar','eur-to-usd','gbp-to-sar','aed-to-sar'];
 const expectedHreflang = ['en','ar','es','hi','fr','pt','de','zh','x-default'];
+const contextHeadings = { ar: 'معلومات عن زوج العملات', es: 'Contexto del par de divisas', hi: 'मुद्रा जोड़ी का संदर्भ', fr: 'Contexte de la paire de devises', pt: 'Contexto do par de moedas', de: 'Hintergrund zum Währungspaar', zh: '货币对背景' };
 const localBase = new URL(site);
 const fileForUrl = (url) => {
   const u = new URL(url, localBase);
@@ -169,6 +170,7 @@ for (const locale of locales) {
     assert.match(html, /<meta name="description" content="[^"]+"/, 'Missing description: ' + path);
     assert.match(html, /<link rel="canonical" href="[^"]+"/, 'Missing canonical: ' + path);
     assert.match(html, /api\.frankfurter\.dev\/v2\/(?:rate\/|rates\?base=)/, 'Missing Frankfurter v2 rate endpoint: ' + path);
+    assert.ok(html.includes(contextHeadings[locale]), 'Missing currency-specific context section: ' + path);
     const tags = [...html.matchAll(/hreflang="([^"]+)"/g)].map(m => m[1]);
     for (const code of expectedHreflang) assert.equal(tags.filter(x => x === code).length, 1, 'Expected exactly one ' + code + ' hreflang on ' + path);
     for (const match of html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)) {
