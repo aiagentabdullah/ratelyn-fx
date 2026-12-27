@@ -119,6 +119,7 @@ for (const days of ['30','90','180','365']) {
   await page.waitForFunction(() => /observations|قراءة مرجعية/.test(document.querySelector('#chartstatus')?.textContent || ''), undefined, { timeout: 60000 });
 }
 await page.locator('#copy').click();
+await page.waitForFunction(() => /Copied|تم النسخ/.test(document.querySelector('#copy')?.textContent || ''), undefined, { timeout: 5000 });
 assert.match(await page.locator('#copy').innerText(), /Copied|تم النسخ/);
 await page.locator('#lang').click();
 assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
