@@ -79,7 +79,10 @@ assert.ok((await page.locator('#fromOptions .currency-option').first().innerText
 await page.locator('#fromOptions .currency-option').first().click();
 await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'EUR / SAR', undefined, { timeout: 30000 });
 assert.equal(await page.locator('#from option').count(), currencies.length, 'Hidden source currency catalogue was unexpectedly modified');
-await page.locator('#to').selectOption('USD');
+await page.locator('#toSearch').focus();
+await page.locator('#toSearch').fill('USD');
+await page.waitForFunction(() => [...document.querySelectorAll('#toOptions .currency-option')].some(x => x.querySelector('strong')?.textContent === 'USD'), undefined, { timeout: 10000 });
+await page.locator('#toOptions .currency-option').first().click();
 await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'EUR / USD', undefined, { timeout: 30000 });
 await page.locator('#fromSearch').focus();
 await page.locator('#fromSearch').fill('ريال سعودي');
@@ -91,7 +94,10 @@ await page.waitForFunction(() => document.querySelector('#pair')?.textContent ==
 await page.locator('#fromSearch').focus();
 await page.locator('#fromSearch').fill('USD');
 await page.locator('#fromOptions .currency-option').first().click();
-await page.locator('#to').selectOption('SAR');
+await page.locator('#toSearch').focus();
+await page.locator('#toSearch').fill('SAR');
+await page.waitForFunction(() => [...document.querySelectorAll('#toOptions .currency-option')].some(x => x.querySelector('strong')?.textContent === 'SAR'), undefined, { timeout: 10000 });
+await page.locator('#toOptions .currency-option').first().click();
 await page.waitForFunction(() => document.querySelector('#pair')?.textContent === 'USD / SAR', undefined, { timeout: 30000 });
 console.log('PASS searchable currency selectors: ISO code, Arabic alias, selection and full-list restoration');
 
