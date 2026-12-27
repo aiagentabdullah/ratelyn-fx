@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const site = process.argv[2] || 'https://aiagentabdullah.github.io/ratelyn-fx/';
@@ -132,6 +133,73 @@ await page.waitForFunction(() => document.querySelector('#connection')?.textCont
 assert.notEqual(await page.locator('#value').innerText(), 'Loading…', 'Loading state remained stuck after API failure');
 await page.unroute('https://api.frankfurter.dev/v2/rates?base=USD&quotes=SAR');
 console.log('PASS failure handling: API outage shows OFFLINE instead of a false online state');
+
+const locales = ['ar','es','hi','fr','pt','de','zh'];
+const pairs = ['usd-to-sar','eur-to-usd','gbp-to-sar','aed-to-sar'];
+const expectedHreflang = ['en','ar','es','hi','fr','pt','de','zh','x-default'];
+const localBase = new URL(site);
+const fileForUrl = (url) => {
+  const u = new URL(url, localBase);
+  if (u.origin !== localBase.origin || !u.pathname.startsWith(localBase.pathname)) return null;
+  let rel = u.pathname.slice(localBase.pathname.length);
+  if (!rel) rel = 'index.html';
+  else if (rel.endsWith('/')) rel += 'index.html';
+  return rel;
+};
+const sitemap = readFileSync('sitemap.xml','utf8');
+const sitemapUrls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+assert.equal(sitemapUrls.length, 41, 'Expected 41 sitemap URLs after localization');
+assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'Sitemap contains duplicate URLs');
+for (const url of sitemapUrls) {
+  const file = fileForUrl(url);
+  assert.ok(file && existsSync(file), 'Sitemap target missing from repository: ' + url);
+}
+for (const locale of locales) {
+  const homePath = locale + '/index.html';
+  const home = readFileSync(homePath,'utf8');
+  assert.match(home, new RegExp('<html[^>]+lang="' + locale + '"'), 'Wrong html lang on ' + homePath);
+  assert.match(home, /<title>[^<]+Ratelyn FX<\/title>/, 'Missing localized homepage title: ' + homePath);
+  assert.match(home, /<meta name="description" content="[^"]+"/, 'Missing localized homepage description: ' + homePath);
+  for (const pair of pairs) {
+    const path = locale + '/' + pair + '/index.html';
+    assert.ok(existsSync(path), 'Missing localized landing page: ' + path);
+    const html = readFileSync(path,'utf8');
+    assert.match(html, new RegExp('<html[^>]+lang="' + locale + '"'), 'Wrong html lang on ' + path);
+    assert.match(html, /<title>[^<]+Ratelyn FX<\/title>/, 'Missing title: ' + path);
+    assert.match(html, /<meta name="description" content="[^"]+"/, 'Missing description: ' + path);
+    assert.match(html, /<link rel="canonical" href="[^"]+"/, 'Missing canonical: ' + path);
+    assert.match(html, /api\.frankfurter\.dev\/v2\/(?:rate\/|rates\?base=)/, 'Missing Frankfurter v2 rate endpoint: ' + path);
+    const tags = [...html.matchAll(/hreflang="([^"]+)"/g)].map(m => m[1]);
+    for (const code of expectedHreflang) assert.equal(tags.filter(x => x === code).length, 1, 'Expected exactly one ' + code + ' hreflang on ' + path);
+    for (const match of html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)) {
+      const target = fileForUrl(match[2]);
+      assert.ok(target && existsSync(target), 'Broken ' + match[1] + ' hreflang target from ' + path + ': ' + match[2]);
+    }
+  }
+}
+console.log('PASS multilingual static audit: ' + locales.length + ' languages, ' + (locales.length*pairs.length) + ' localized pair pages, ' + sitemapUrls.length + ' sitemap URLs');
+
+for (const locale of locales) {
+  const url = new URL(locale + '/usd-to-sar/', site).href;
+  const localizedResponse = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  assert.equal(localizedResponse?.status(), 200, 'Localized page HTTP error: ' + url);
+  assert.equal(await page.locator('html').getAttribute('lang'), locale, 'Wrong language on ' + url);
+  assert.ok(await page.locator('h1').innerText().then(x => x.trim().length > 5), 'Missing localized heading: ' + url);
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#value')?.textContent?.trim();
+    return !!v && v !== '—';
+  }, undefined, { timeout: 45000 });
+  assert.ok((await page.locator('#rate').innerText()).length > 5, 'Reference rate did not load: ' + url);
+}
+console.log('PASS localized browser smoke test: USD/SAR converter loaded in all seven additional languages');
+await page.setViewportSize({ width: 390, height: 844 });
+for (const locale of ['ar','zh']) {
+  const url = new URL(locale + '/usd-to-sar/', site).href;
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  assert.equal(overflow, false, 'Mobile horizontal overflow on ' + url);
+}
+console.log('PASS localized mobile layout: Arabic and Chinese at 390px without horizontal overflow');
 
 assert.equal(pageErrors.length, 0, 'Browser JavaScript errors: ' + pageErrors.join(' | '));
 console.log('PASS browser console: no uncaught JavaScript errors');
