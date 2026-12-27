@@ -27,12 +27,13 @@ jobs:
       - name: Wait for GitHub Pages deployment
         run: |
           for i in {1..24}; do
-            code=$(curl -L -s -o /tmp/ratelyn-home.html -w "%{http_code}" https://aiagentabdullah.github.io/ratelyn-fx/)
-            if [ "$code" = "200" ] && grep -q "RATELYN" /tmp/ratelyn-home.html; then
-              echo "GitHub Pages returned HTTP 200"
+            home_code=$(curl -L -s -o /tmp/ratelyn-home.html -w "%{http_code}" https://aiagentabdullah.github.io/ratelyn-fx/)
+            es_code=$(curl -L -s -o /tmp/ratelyn-es.html -w "%{http_code}" https://aiagentabdullah.github.io/ratelyn-fx/es/usd-to-sar/)
+            if [ "$home_code" = "200" ] && grep -q 'id="languages"' /tmp/ratelyn-home.html && [ "$es_code" = "200" ] && grep -q 'lang="es"' /tmp/ratelyn-es.html; then
+              echo "Multilingual GitHub Pages deployment returned HTTP 200"
               exit 0
             fi
-            echo "Waiting for Pages: HTTP $code (attempt $i)"
+            echo "Waiting for multilingual Pages deployment: home HTTP $home_code, Spanish page HTTP $es_code (attempt $i)"
             sleep 10
           done
           echo "GitHub Pages did not become available"
