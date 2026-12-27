@@ -1,0 +1,23 @@
+name: SEO validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, seo-growth-2026-12]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seo-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate sitemap, metadata, hreflang and internal links
+        run: python scripts/seo_audit.py
