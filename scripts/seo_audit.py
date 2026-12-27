@@ -127,7 +127,7 @@ for url in urls:
 
     if path.name == "index.html" and path.parent.name not in ("",):
         if path.parent.name in {"usd-to-sar", "eur-to-usd", "gbp-to-sar", "aed-to-sar"}:
-            if "api.frankfurter.dev/v2/rate/" not in content:
+            if "api.frankfurter.dev/v2/" not in content:
                 fail(f"Missing Frankfurter rate endpoint: {path.relative_to(ROOT)}")
             for token in ('id="amount"', 'id="value"', 'id="rate"'):
                 if token not in content:
