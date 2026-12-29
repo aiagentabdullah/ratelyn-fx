@@ -130,6 +130,9 @@ await page.locator('#refresh').click();
 await page.waitForFunction(() => document.querySelector('#connection')?.textContent.includes('ONLINE'), undefined, { timeout: 30000 });
 console.log('PASS interactions: amount validation/recalculation, swap, 3M chart, copy, Arabic/RTL, English/LTR and refresh');
 const appScript = await page.locator('script').last().textContent();
+assert.match(appScript, /base=USD/, 'Main converter must use USD as the common reference base');
+assert.match(appScript, /const usdRate=code=>/, 'Main converter cross-rate calculation is missing');
+assert.match(appScript, /const grouped=new Map\(\)/, 'Historical chart must derive cross-rates from USD-based observations');
 assert.match(appScript, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshAll\(\)\},15\*60\*1000\)/, '15-minute automatic refresh is missing');
 assert.match(appScript, /visibilitychange/, 'Refresh-on-return behavior is missing');
 console.log('PASS automatic refresh configuration: every 15 minutes and when returning to the tab');
@@ -183,6 +186,7 @@ for (const locale of locales) {
     assert.match(html, /<meta name="description" content="[^"]+"/, 'Missing description: ' + path);
     assert.match(html, /<link rel="canonical" href="[^"]+"/, 'Missing canonical: ' + path);
     assert.match(html, /api\.frankfurter\.dev\/v2\/(?:rate\/|rates\?base=)/, 'Missing Frankfurter v2 rate endpoint: ' + path);
+    assert.match(html, /api\.frankfurter\.dev\/v2\/rates\?base=USD/, 'Localized converter must derive cross-rates from the USD reference base: ' + path);
     assert.match(html, /setInterval\(loadRate,15\*60\*1000\)/, 'Missing 15-minute automatic refresh: ' + path);
     assert.match(html, /visibilitychange/, 'Missing refresh-on-return behavior: ' + path);
     assert.ok(html.includes(contextHeadings[locale]), 'Missing currency-specific context section: ' + path);
