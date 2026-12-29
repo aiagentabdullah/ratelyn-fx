@@ -62,7 +62,7 @@ const pageErrors = [];
 page.on('pageerror', e => pageErrors.push(e.message));
 const response = await page.goto(site, { waitUntil: 'domcontentloaded', timeout: 60000 });
 assert.equal(response?.status(), 200, 'Published page did not return HTTP 200');
-await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#value')?.textContent.includes('SAR'), undefined, { timeout: 60000 });
+await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#pair')?.textContent === 'USD / SAR' && !!document.querySelector('#rate')?.textContent.includes('USD =') && document.querySelector('#connection')?.textContent.includes('ONLINE'), undefined, { timeout: 60000 });
 assert.ok(await page.title().then(x => x.includes('Ratelyn FX')), 'Page title missing brand');
 const optionCount = await page.locator('#from option').count();
 assert.equal(optionCount, currencies.length, 'UI currency dropdown does not match provider catalogue');
