@@ -38,5 +38,25 @@ jobs:
           done
           echo "GitHub Pages did not become available"
           exit 1
+      - name: Validate the deployed XML sitemap
+        run: |
+          curl --fail --silent --show-error https://aiagentabdullah.github.io/ratelyn-fx/sitemap.xml -o /tmp/ratelyn-sitemap.xml
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "/tmp/ratelyn-sitemap.xml"
+          root = ET.parse(path).getroot()
+          namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          if root.tag != namespace + "urlset":
+              raise SystemExit(f"Unexpected sitemap root: {root.tag}")
+          urls = [node.text.strip() for node in root.findall(namespace + "url/" + namespace + "loc") if node.text]
+          if not urls:
+              raise SystemExit("Deployed sitemap contains no URL locations")
+          if len(urls) != len(set(urls)):
+              raise SystemExit("Deployed sitemap contains duplicate URLs")
+          base = "https://aiagentabdullah.github.io/ratelyn-fx/"
+          if any(not url.startswith(base) for url in urls):
+              raise SystemExit("Deployed sitemap contains a URL outside the canonical site")
+          print(f"Deployed sitemap is valid XML and contains {len(urls)} unique canonical URLs.")
+          PY
       - name: Run API and real-browser tests against production
         run: node .github/tests/smoke.mjs https://aiagentabdullah.github.io/ratelyn-fx/
