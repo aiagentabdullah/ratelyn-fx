@@ -58,11 +58,14 @@ console.log('PASS historical API: 1M, 3M, 6M and 1Y ranges');
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, permissions: ['clipboard-read','clipboard-write'] });
 const page = await context.newPage();
-const pageErrors = [];
+const pageErrors = [], browserDiagnostics = [];
 page.on('pageerror', e => pageErrors.push(e.message));
+page.on('console', msg => { if (msg.type() === 'error') browserDiagnostics.push('console: ' + msg.text()); });
+page.on('requestfailed', req => browserDiagnostics.push('request failed: ' + req.url() + ' ' + (req.failure()?.errorText || '')));
+page.on('response', res => { if (res.status() >= 400) browserDiagnostics.push('HTTP ' + res.status() + ' ' + res.url()); });
 const response = await page.goto(site, { waitUntil: 'domcontentloaded', timeout: 60000 });
 assert.equal(response?.status(), 200, 'Published page did not return HTTP 200');
-await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#pair')?.textContent === 'USD / SAR' && !!document.querySelector('#rate')?.textContent.includes('USD =') && document.querySelector('#connection')?.textContent.includes('ONLINE'), undefined, { timeout: 60000 });
+try { await page.waitForFunction(() => document.querySelectorAll('#from option').length > 100 && document.querySelector('#pair')?.textContent === 'USD / SAR' && !!document.querySelector('#rate')?.textContent.includes('USD =') && document.querySelector('#connection')?.textContent.includes('ONLINE'), undefined, { timeout: 60000 }); } catch (error) { const state = await page.evaluate(() => Object.fromEntries(['connection','rate','value','error','updated','pair','count'].map(id => [id, document.getElementById(id)?.textContent || null]))); throw new Error('Live converter did not become ONLINE. State=' + JSON.stringify(state) + ' Browser=' + browserDiagnostics.join(' || ') + ' PageErrors=' + pageErrors.join(' || ') + ' Cause=' + error.message); }
 assert.ok(await page.title().then(x => x.includes('Ratelyn FX')), 'Page title missing brand');
 const optionCount = await page.locator('#from option').count();
 assert.equal(optionCount, currencies.length, 'UI currency dropdown does not match provider catalogue');
