@@ -183,6 +183,8 @@ for (const locale of locales) {
     assert.match(html, /<meta name="description" content="[^"]+"/, 'Missing description: ' + path);
     assert.match(html, /<link rel="canonical" href="[^"]+"/, 'Missing canonical: ' + path);
     assert.match(html, /api\.frankfurter\.dev\/v2\/(?:rate\/|rates\?base=)/, 'Missing Frankfurter v2 rate endpoint: ' + path);
+    assert.match(html, /setInterval\(loadRate,15\*60\*1000\)/, 'Missing 15-minute automatic refresh: ' + path);
+    assert.match(html, /visibilitychange/, 'Missing refresh-on-return behavior: ' + path);
     assert.ok(html.includes(contextHeadings[locale]), 'Missing currency-specific context section: ' + path);
     const tags = [...html.matchAll(/hreflang="([^"]+)"/g)].map(m => m[1]);
     for (const code of expectedHreflang) assert.equal(tags.filter(x => x === code).length, 1, 'Expected exactly one ' + code + ' hreflang on ' + path);
